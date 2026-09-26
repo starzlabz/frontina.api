@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "frontina"
+version = "0.1.0"
+description = "Local desktop receptionist with SQLite, Ollama and an Android companion"
+requires-python = ">=3.9"
+dependencies = ["tzdata>=2024.1; sys_platform == 'win32'"]
+
+[project.scripts]
+frontina = "frontina.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["frontina*"]
