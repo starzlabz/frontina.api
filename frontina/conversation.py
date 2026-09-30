@@ -40,10 +40,11 @@ class Receptionist:
                 data = json.loads(proposal["payload"])
                 try:
                     if channel == "preview":
-                        self.booking.availability(data["service_id"], data["start"], data["quantity"])
+                        self.booking.availability(data.get("service_id"), data["start"], data["quantity"],
+                                                 data.get("resource_kind"), data.get("end"))
                         reply = "Preview complete: this would submit the reservation. No real booking or SMS was created."
                     else:
-                        result = self.booking.reserve(phone=phone, **data)
+                        result = self.booking.reserve(phone=phone, source="sms", **data)
                         reply = ("Your request is awaiting staff approval. It is not confirmed yet. Reference: "
                                  if result["status"] == "pending" else "Your reservation is confirmed. Reference: ") + result["id"][:8]
                 except BookingError as exc:
@@ -55,16 +56,18 @@ class Receptionist:
                 with self.store.connect(write=True) as db:
                     db.execute("DELETE FROM proposals WHERE channel=? AND phone=?", (channel, phone))
                 context = {"business": profile, "services": self.booking.services(),
+                           "resource_kinds": sorted({r["kind"] for r in self.booking.resources()}),
                            "current_time": datetime.now(ZoneInfo(profile["timezone"])).isoformat()}
                 plan = self.client_factory().plan(context, history)
                 if plan["intent"] == "handoff":
                     reply = profile.get("handoff") or "Please contact the business directly for staff assistance."
-                elif plan["intent"] == "booking" and all(plan.get(k) is not None for k in ("service_id", "start", "customer", "quantity")):
+                elif plan["intent"] == "booking" and all(plan.get(k) is not None for k in ("start", "customer", "quantity")) and (plan.get("resource_kind") and plan.get("end") or plan.get("service_id")):
                     try:
-                        available = self.booking.availability(plan["service_id"], plan["start"], plan["quantity"])
+                        available = self.booking.availability(plan.get("service_id"), plan["start"], plan["quantity"],
+                                                              plan.get("resource_kind"), plan.get("end"))
                         if not plan["customer"].strip() or len(plan["customer"]) > 200:
                             raise BookingError("Please provide your name.")
-                        data = {k: plan[k] for k in ("service_id", "start", "customer", "quantity")}
+                        data = {k: plan.get(k) for k in ("service_id", "start", "customer", "quantity", "resource_kind", "end")}
                         data["request_id"] = str(uuid.uuid4())
                         zone = ZoneInfo(profile["timezone"])
                         begin = datetime.fromtimestamp(available["start"], zone).strftime("%Y-%m-%d %H:%M")

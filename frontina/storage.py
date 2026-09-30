@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS bookings (
     customer TEXT NOT NULL, phone TEXT NOT NULL, start INTEGER NOT NULL,
     end INTEGER NOT NULL, quantity INTEGER NOT NULL CHECK(quantity > 0),
     status TEXT NOT NULL CHECK(status IN ('pending', 'confirmed', 'cancelled')),
+    source TEXT NOT NULL DEFAULT 'unknown' CHECK(source IN ('manual', 'sms', 'unknown')),
     CHECK(end > start)
 );
 CREATE INDEX IF NOT EXISTS bookings_time ON bookings(start, end);
@@ -56,7 +57,7 @@ CREATE TABLE IF NOT EXISTS outbox (
     status TEXT NOT NULL DEFAULT 'queued', created INTEGER NOT NULL,
     expires INTEGER NOT NULL, detail TEXT NOT NULL DEFAULT ''
 );
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;
 """
 
 
@@ -66,10 +67,14 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version > 1:
+            if version > 2:
                 raise RuntimeError("This database was created by a newer Frontina version.")
             db.execute("PRAGMA journal_mode = WAL")
             db.executescript(SCHEMA)
+            booking_columns = {row[1] for row in db.execute("PRAGMA table_info(bookings)")}
+            if "source" not in booking_columns:
+                db.execute("ALTER TABLE bookings ADD COLUMN source TEXT NOT NULL DEFAULT 'unknown'")
+            db.execute("PRAGMA user_version = 2")
             db.execute("INSERT OR IGNORE INTO settings VALUES (?, ?)",
                        ("bridge_token", json.dumps(secrets.token_urlsafe(32))))
         if os.name != "nt":
