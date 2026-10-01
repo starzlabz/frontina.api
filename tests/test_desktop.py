@@ -1,6 +1,9 @@
 """Headless Qt regression checks for layout and preserved receptionist workflows."""
 import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Give headless runs the same logical font DPI across operating systems.
+# Explicit overrides remain available for separate DPI checks.
+os.environ.setdefault("QT_FONT_DPI", "96")
 
 from pathlib import Path
 import tempfile
