@@ -86,6 +86,23 @@ class DesktopTests(unittest.TestCase):
                         self.app.processEvents()
                         self.assert_buttons_fit(self.window)
 
+    def test_reservation_actions_fit_with_larger_button_text(self):
+        page = self.window.pages["Reservations"]
+        actions = [control for control in page.findChildren(QPushButton)
+                   if control.text().endswith("selected")]
+        self.assertEqual(len(actions), 4)
+        for control in actions:
+            control.setStyleSheet("font-size: 26px;")
+        self.window.resize(980, 680)
+        self.window.select_page("Reservations")
+        self.app.processEvents()
+        self.assertEqual(self.window.width(), 980)
+        self.assert_buttons_fit(page)
+        for control in actions:
+            origin = control.mapTo(page, QPoint(0, 0))
+            self.assertTrue(page.rect().contains(origin))
+            self.assertTrue(page.rect().contains(origin + control.rect().bottomRight()))
+
     def test_dashboard_fits_five_rows_without_scrollbars(self):
         self.setup_business()
         for hour in range(10, 15):

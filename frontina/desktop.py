@@ -432,14 +432,15 @@ class Desktop(QMainWindow):
         bar.addWidget(button("Refresh", self.refresh))
         bar.addWidget(button("New reservation", lambda: self.guarded(self.new_reservation), "primary"))
         layout.addLayout(bar)
-        actions = QHBoxLayout()
-        for title, action, role in (
+        # Two columns leave room for longer labels at Windows font scales.
+        actions = QGridLayout()
+        for index, (title, action, role) in enumerate((
                 ("Approve selected", lambda: self.change_status("confirmed"), None),
                 ("Cancel selected", lambda: self.change_status("cancelled"), None),
                 ("Reschedule selected", self.reschedule_selected, None),
-                ("Delete selected", self.delete_selected, "danger")):
-            actions.addWidget(button(title, lambda a=action: self.guarded(a), role))
-        actions.addStretch()
+                ("Delete selected", self.delete_selected, "danger"))):
+            actions.addWidget(button(title, lambda a=action: self.guarded(a), role),
+                              index // 2, index % 2)
         layout.addLayout(actions)
         meta = QHBoxLayout()
         meta.addWidget(label("Pending requests hold capacity until approved or cancelled.", "muted", wrap=True), 1)
