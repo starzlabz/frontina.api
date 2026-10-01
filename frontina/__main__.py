@@ -13,17 +13,13 @@ def main():
     if args.check:
         from zoneinfo import ZoneInfo
         import sqlite3
-        import tkinter
+        from PySide6 import __version__ as pyside_version
+        from PySide6.QtCore import qVersion
         ZoneInfo("Europe/Skopje")
-        print("Python %s | SQLite %s | Tk %s | timezone data available" %
-              (sys.version.split()[0], sqlite3.sqlite_version, tkinter.TkVersion))
-        if tkinter.TkVersion < 8.6:
-            print("Use a current python.org Python with Tk 8.6+ for the desktop UI; this system Tk is outdated.")
+        print("Python %s | SQLite %s | PySide6 %s | Qt %s | timezone data available" %
+              (sys.version.split()[0], sqlite3.sqlite_version, pyside_version, qVersion()))
         return
     from .desktop import run
-    import tkinter
-    if tkinter.TkVersion < 8.6:
-        parser.error("The desktop needs Tk 8.6+. Install a current Python from python.org; macOS system Python includes outdated Tk.")
     run(Store(args.db or default_data_dir() / "frontina.sqlite3"))
 
 
