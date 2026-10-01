@@ -7,7 +7,8 @@ commercial or clinical product.
 
 ## Implemented
 
-- Tk desktop interface for Windows and macOS; no cloud backend or online registration.
+- PySide6 (Qt) desktop interface for Windows and macOS, with smooth rendered controls,
+  automatically sized buttons, and searchable tables; no cloud backend or online registration.
 - Business setup with timezone, weekly hours, contact information, approved FAQs,
   introductory SMS and staff handoff message.
 - Configurable services, durations, resource requirements and staff approval.
@@ -17,7 +18,6 @@ commercial or clinical product.
   enabled by default. Resources of the same kind are interchangeable in this version.
 - Local Ollama integration with structured responses and explicit `CONFIRM` before
   a live booking is created. Availability is checked again at confirmation.
-- Conversation preview isolated from real bookings and SMS.
 - Authenticated, loopback-only Android bridge with persistent queues, event
   deduplication, expiration and SMS status tracking.
 - Native Kotlin Android prototype for call screening, SIM SMS, greeting cooldowns,
@@ -26,9 +26,9 @@ commercial or clinical product.
 ## Run the desktop
 
 Use a current Python from [python.org](https://www.python.org/downloads/), preferably
-Python 3.12 or newer, with **Tk 8.6+**. Core code supports Python 3.9+, but macOS's
-system Python has an outdated Tk. Include Tcl/Tk when installing Python on Windows.
-Windows timezone data is installed as a package dependency.
+Python 3.12 or newer. Installing the project also installs PySide6 and Windows
+timezone data. Tcl/Tk is no longer required. If upgrading an existing checkout,
+rerun the editable install below before launching.
 
 macOS:
 
@@ -53,20 +53,19 @@ in `~/Library/Application Support/Frontina` on macOS or `%LOCALAPPDATA%\Frontina
 on Windows. Each business uses a separate database. Industry cannot change after setup.
 
 1. Save your business in **Business**. Review starter resources and services.
-2. Add resources and services in **Services & resources** as needed.
+2. Add bookable devices in **Devices** as needed.
 3. Use **Reservations** to create, approve or cancel reservations without AI.
 4. Install and run [Ollama](https://ollama.com/) separately. Download a local model
    suitable for your computer with structured-output support. No model is downloaded
    or selected automatically.
 5. In **Settings**, list installed models, enter a model name, and save it.
-6. Try **Conversation preview**. It never sends SMS or creates real reservations.
-7. When ready for device testing, follow [Android setup](android/README.md).
+6. When ready for device testing, follow [Android setup](android/README.md).
 
 Live mode is off on each desktop launch. Starting the bridge alone does not enable
-real replies. Preview uses the calendar to check availability but never changes it.
+real replies.
 
 Local replies can take longer on CPU-only computers, especially while loading a
-model. The preview shows elapsed time and waits up to three minutes per request.
+model. Local model requests can wait up to three minutes for a response.
 For Qwen3 models, Frontina disables additional thinking and limits response length
 to reduce latency. Connection failures, slow responses and missing models have
 different error messages. A timeout does not mean you need to reinstall Ollama.
@@ -114,7 +113,9 @@ Tests use temporary databases, fake model responses, and an authenticated loopba
 HTTP server. They do not send real SMS or contact Ollama. They cover concurrent
 bookings, multi-resource appointments, hours, daylight-saving ambiguity, confirmation,
 preview isolation, deduplication, expiration, authentication and crash recovery.
-HTTP tests need permission to bind a temporary local port.
+HTTP tests need permission to bind a temporary local port. Desktop regression tests
+use Qt’s offscreen platform with temporary data; they check control sizing, form
+workflows, unsaved changes, phone search, daylight-saving choices, and background model discovery.
 
 GitHub Actions is configured to run Python tests on Windows, macOS and Linux and
 build/lint the Android debug APK. These remote checks have not yet run.
@@ -124,8 +125,9 @@ build/lint the Android debug APK. These remote checks have not yet run.
 - No verified Android hardware compatibility yet. The first target is Samsung A25
   on Android 16. Android 10 is a source-level minimum, not a compatibility claim.
 - No prebuilt APK or committed Gradle wrapper yet. Android source requires the SDK/JDK.
-- Python core tests passed locally. Desktop visual testing needs a modern Python/Tk;
-  Android compilation and physical calls/SMS need the Android toolchain and phone.
+- Python and headless Qt desktop tests run locally. Desktop appearance still needs
+  checks on each target OS/display scale; Android compilation and physical calls/SMS
+  need the Android toolchain and phone.
 - No Ollama model has been evaluated for customer conversations. Dental prompts
   request administrative-only answers; this is not a validated medical-content safeguard.
   Use synthetic test data.

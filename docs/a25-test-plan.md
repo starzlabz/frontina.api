@@ -30,13 +30,12 @@ A passing build or emulator cannot prove cellular behavior.
 4. Fill the last available slot between proposal and confirmation. Verify an
    unavailable response and no overlapping booking.
 5. Re-forward the same event ID: no duplicate reply or booking.
-6. Confirm a Conversation preview proposal: no real booking or SMS.
-7. Disconnect during transport, reconnect and inspect duplicate/uncertain outcomes.
-8. Stop Ollama, send an SMS and verify the event is visible as needing review.
-9. Test multipart messages and available carrier delivery reports. Submission must
+6. Disconnect during transport, reconnect and inspect duplicate/uncertain outcomes.
+7. Stop Ollama, send an SMS and verify the event is visible as needing review.
+8. Test multipart messages and available carrier delivery reports. Submission must
    not be treated as delivery.
-10. Test no signal, unavailable default SIM and insufficient SMS balance where
-    practical. These must not be reported as successful delivery.
+9. Test no signal, unavailable default SIM and insufficient SMS balance where
+   practical. These must not be reported as successful delivery.
 
 ## Release gate
 
