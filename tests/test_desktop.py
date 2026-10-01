@@ -106,6 +106,42 @@ class DesktopTests(unittest.TestCase):
             self.assertTrue(page.rect().contains(origin))
             self.assertTrue(page.rect().contains(origin + control.rect().bottomRight()))
 
+    def test_reservation_actions_wrap_when_two_columns_cannot_fit(self):
+        page = self.window.pages["Reservations"]
+        actions = [control for control in page.findChildren(QPushButton)
+                   if control.text().endswith("selected")]
+        self.window.resize(980, 680)
+        self.window.select_page("Reservations")
+        self.app.processEvents()
+        # Measure on this platform so two actions cannot fit side by side,
+        # while each individual action still fits at the minimum window width.
+        for control in actions:
+            control.setStyleSheet("font-size: 26px;")
+            control.ensurePolished()
+            text_width = control.fontMetrics().horizontalAdvance(control.text())
+            pixels = round(26 * page.width() * 0.65 / text_width)
+            control.setStyleSheet("font-size: %spx;" % pixels)
+        for width in (980, 1240, 980):
+            with self.subTest(width=width):
+                self.window.resize(width, 680)
+                self.app.processEvents()
+                self.assertEqual(self.window.width(), width)
+                self.assert_buttons_fit(page)
+                previous_bottom = -1
+                for control in actions:
+                    origin = control.mapTo(page, QPoint(0, 0))
+                    bottom = origin + control.rect().bottomRight()
+                    self.assertTrue(page.rect().contains(origin))
+                    self.assertTrue(page.rect().contains(bottom))
+                    self.assertGreater(origin.y(), previous_bottom)
+                    previous_bottom = bottom.y()
+        # Font changes must also release the space occupied by wrapped rows.
+        for control in actions:
+            control.setStyleSheet("font-size: 13px;")
+        self.app.processEvents()
+        self.assert_buttons_fit(page)
+        self.assertEqual(actions[0].y(), actions[1].y())
+
     def test_dashboard_fits_five_rows_without_scrollbars(self):
         self.setup_business()
         for hour in range(10, 15):

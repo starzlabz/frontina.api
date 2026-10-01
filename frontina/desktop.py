@@ -20,7 +20,7 @@ from .conversation import Receptionist
 from .ollama import OllamaClient
 from .theme import apply_theme
 from .ui_widgets import (
-    PhoneFilter, RecordsModel, RecordsTable, ReservationTime, StatusDelegate,
+    FlowLayout, PhoneFilter, RecordsModel, RecordsTable, ReservationTime, StatusDelegate,
     button, card, field, label, scrollable,
 )
 
@@ -432,15 +432,14 @@ class Desktop(QMainWindow):
         bar.addWidget(button("Refresh", self.refresh))
         bar.addWidget(button("New reservation", lambda: self.guarded(self.new_reservation), "primary"))
         layout.addLayout(bar)
-        # Two columns leave room for longer labels at Windows font scales.
-        actions = QGridLayout()
-        for index, (title, action, role) in enumerate((
+        # Wrap by measured control sizes rather than assuming two columns fit.
+        actions = FlowLayout()
+        for title, action, role in (
                 ("Approve selected", lambda: self.change_status("confirmed"), None),
                 ("Cancel selected", lambda: self.change_status("cancelled"), None),
                 ("Reschedule selected", self.reschedule_selected, None),
-                ("Delete selected", self.delete_selected, "danger"))):
-            actions.addWidget(button(title, lambda a=action: self.guarded(a), role),
-                              index // 2, index % 2)
+                ("Delete selected", self.delete_selected, "danger")):
+            actions.addWidget(button(title, lambda a=action: self.guarded(a), role))
         layout.addLayout(actions)
         meta = QHBoxLayout()
         meta.addWidget(label("Pending requests hold capacity until approved or cancelled.", "muted", wrap=True), 1)
